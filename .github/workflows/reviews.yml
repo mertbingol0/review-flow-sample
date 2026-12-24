@@ -1,0 +1,19 @@
+name: reviews
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+permissions:
+  pull-requests: write
+jobs:
+  reviews:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          P: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/reviews
+        run: |
+          for id in $(gh api "$P" --jq '.[] | select(.state == "APPROVED") | .id'); do
+            gh api -X PUT "$P/$id/dismissals" -f message='new push' -f event=DISMISS --jq .state
+          done
